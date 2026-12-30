@@ -125,7 +125,7 @@ function Login() {
         <div className="auth-form-container">
 
           <div className="auth-form-header">
-            <h2>Welcome Back</h2>
+            <h2>Welcome Back v2</h2>
             <p>Sign in to your account</p>
           </div>
 
