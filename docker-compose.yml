@@ -1,0 +1,40 @@
+services:
+  postgres:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: itsm
+      POSTGRES_USER: itsm
+      POSTGRES_PASSWORD: ${DB_PASSWORD}
+    volumes: ["itsm-db:/var/lib/postgresql/data"]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U itsm -d itsm"]
+      interval: 5s
+      retries: 20
+    restart: unless-stopped
+
+  backend:
+    image: ${DOCKERHUB_USER:-srikanth7349}/itsm-backend:${TAG:-latest}
+    build: ./backend
+    environment:
+      DB_URL: jdbc:postgresql://postgres:5432/itsm
+      DB_USERNAME: itsm
+      DB_PASSWORD: ${DB_PASSWORD}
+      JWT_SECRET: ${JWT_SECRET}
+      MAIL_USERNAME: ${MAIL_USERNAME}
+      MAIL_PASSWORD: ${MAIL_PASSWORD}
+      ADMIN_REGISTRATION_CODE: ${ADMIN_REGISTRATION_CODE}
+    ports: ["8085:8080"]
+    depends_on:
+      postgres:
+        condition: service_healthy
+    restart: unless-stopped
+
+  frontend:
+    image: ${DOCKERHUB_USER:-srikanth7349}/itsm-frontend:${TAG:-latest}
+    build: ./frontend
+    ports: ["${WEB_PORT:-3002}:80"]
+    depends_on: [backend]
+    restart: unless-stopped
+
+volumes:
+  itsm-db:

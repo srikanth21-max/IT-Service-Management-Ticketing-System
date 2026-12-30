@@ -1,0 +1,54 @@
+- name: Configure the server and deploy the application
+  hosts: app
+  become: true
+  vars:
+    app_dir: /opt/itsm
+  tasks:
+    - name: Install Docker and Compose
+      ansible.builtin.apt:
+        name: [docker.io, docker-compose-v2]
+        state: present
+        update_cache: true
+
+    - name: Start Docker
+      ansible.builtin.service:
+        name: docker
+        state: started
+        enabled: true
+
+    - name: Create the application folder
+      ansible.builtin.file:
+        path: "{{ app_dir }}"
+        state: directory
+        mode: "0750"
+
+    - name: Write the secrets file
+      ansible.builtin.template:
+        src: env.j2
+        dest: "{{ app_dir }}/.env"
+        mode: "0600"
+      no_log: true
+
+    - name: Copy the compose file
+      ansible.builtin.copy:
+        src: ../docker-compose.yml
+        dest: "{{ app_dir }}/docker-compose.yml"
+        mode: "0644"
+
+    - name: Pull the new images and start the containers
+      ansible.builtin.command:
+        cmd: docker compose up -d --pull always --no-build
+        chdir: "{{ app_dir }}"
+      environment:
+        DOCKERHUB_USER: "{{ dockerhub_user }}"
+        TAG: "{{ image_tag }}"
+        WEB_PORT: "80"
+
+    - name: Check that the application is healthy
+      ansible.builtin.uri:
+        url: http://localhost/actuator/health
+        status_code: 200
+      register: health
+      until: health.status == 200
+      retries: 30
+      delay: 5

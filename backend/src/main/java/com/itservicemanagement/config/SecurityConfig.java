@@ -55,6 +55,7 @@ public class SecurityConfig {
                         // Authentication endpoints
                         .requestMatchers(
                                 "/api/auth/**",
+                                "/actuator/health",
                                 "/error"
                         )
                         .permitAll()
