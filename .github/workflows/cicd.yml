@@ -81,7 +81,7 @@ jobs:
           HOST: ${{ secrets.EC2_HOST }}
         run: |
           mkdir -p ~/.ssh
-          echo "$SSH_KEY" > ~/.ssh/app.pem
+          echo "$SSH_KEY" | tr -d '\r' > ~/.ssh/app.pem
           chmod 600 ~/.ssh/app.pem
           ssh-keyscan -H "$HOST" >> ~/.ssh/known_hosts
           printf '[app]\n%s ansible_user=ubuntu ansible_ssh_private_key_file=~/.ssh/app.pem\n' "$HOST" > inventory.ini
